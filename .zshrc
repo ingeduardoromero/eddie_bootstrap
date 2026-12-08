@@ -10,7 +10,8 @@ fi
 
 # Path to your oh-my-zsh installation.
 export ZSH="$HOME/.oh-my-zsh"
-export JAVA_HOME=$(/usr/libexec/java_home)
+# Fallback JDK outside projects; inside a project, mise sets JAVA_HOME from mise.toml
+export JAVA_HOME=$(/usr/libexec/java_home 2>/dev/null)
 
 
 export GITHUB_ACTOR="ingeduardoromero"
@@ -144,10 +145,6 @@ alias grs="git reset --soft HEAD~"
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
- export NVM_DIR="$HOME/.nvm"
-  [ -s "/usr/local/opt/nvm/nvm.sh" ] && . "/usr/local/opt/nvm/nvm.sh"  # This loads nvm
-  [ -s "/usr/local/opt/nvm/etc/bash_completion.d/nvm" ] && . "/usr/local/opt/nvm/etc/bash_completion.d/nvm"  # This loads nvm bash_completion
-
 # Add Visual Studio Code (code)
 export PATH="$PATH:/Applications/Visual Studio Code.app/Contents/Resources/app/bin"
 
@@ -158,11 +155,12 @@ fi
 if [[ -d "$HOME/.okta/bin" && ":$PATH:" != *":$HOME/.okta/bin:"* ]]; then
     PATH="$HOME/.okta/bin:$PATH"
 fi
-. $(brew --prefix asdf)/asdf.sh
 
-#THIS MUST BE AT THE END OF THE FILE FOR SDKMAN TO WORK!!!
-export SDKMAN_DIR="$HOME/.sdkman"
-[[ -s "$SDKMAN_DIR/bin/sdkman-init.sh" ]] && source "$SDKMAN_DIR/bin/sdkman-init.sh"
+# Runtime versions (Java, Node, Go, Python…) per project — replaces nvm, asdf and SDKMAN
+command -v mise >/dev/null 2>&1 && eval "$(mise activate zsh)"
+
+# Per-project env vars and secrets from .envrc (run `direnv allow` once per project)
+command -v direnv >/dev/null 2>&1 && eval "$(direnv hook zsh)"
 
 
 command -v kubectl >/dev/null 2>&1 && source <(kubectl completion zsh)
