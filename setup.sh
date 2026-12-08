@@ -35,6 +35,14 @@ if brew list --cask powershell >/dev/null 2>&1; then
   brew uninstall --cask powershell
 fi
 
+# 3b. `agy update` swaps the antigravity-cli cask's symlink for a plain binary, which then
+#     blocks the cask from (re)installing. Move such a stray binary aside so the cask can own it.
+agy_bin="$(brew --prefix)/bin/agy"
+if [[ -f "$agy_bin" && ! -L "$agy_bin" ]]; then
+  echo "==> Moving a stray agy binary aside (to $agy_bin.bak) so Homebrew can manage it…"
+  mv -f "$agy_bin" "$agy_bin.bak"
+fi
+
 # 4. Check first, then install only what's missing
 #    --adopt:      take over apps already in /Applications instead of failing on them
 #    --no-upgrade: an outdated tool counts as installed; never upgrade formulae here
