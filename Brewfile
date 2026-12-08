@@ -14,6 +14,8 @@ brew "yazi"           # terminal file manager
 brew "tmux"           # terminal multiplexer
 brew "btop"           # new — process/resource monitor
 brew "jq"             # new — JSON processor
+brew "mise"           # new — per-project runtime versions (replaces nvm/asdf/SDKMAN)
+brew "direnv"         # new — per-project env vars and secrets
 
 # ── CLI: git ─────────────────────────────────────────────────────────
 brew "gh"             # GitHub CLI
