@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # One-time Mac setup: installs Homebrew (if needed) and everything in the Brewfile.
-# Usage: ./setup.sh        (safe to re-run; already-installed items are skipped)
+# Usage: ./setup.sh
+# Safe to re-run: installs only what's missing, adopts apps already in /Applications,
+# never upgrades or uninstalls (except swapping the old PowerShell cask for the formula).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -26,15 +28,30 @@ if ! command -v brew >/dev/null 2>&1; then
 fi
 eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv)"
 
-# 3. Everything in the Brewfile
+# 3. PowerShell moved from a cask to a formula; drop the old cask so `pwsh` doesn't clash
+if brew list --cask powershell >/dev/null 2>&1; then
+  echo "==> Replacing the old PowerShell cask with the formula…"
+  brew uninstall --cask powershell
+fi
+
+# 4. Everything in the Brewfile
+#    --adopt:      take over apps already in /Applications instead of failing on them
+#    --no-upgrade: install what's missing, never upgrade what's already there
 echo "==> Installing from Brewfile…"
 brew update
-brew bundle --file="$BREWFILE"
+bundle_status=0
+HOMEBREW_CASK_OPTS="${HOMEBREW_CASK_OPTS:-} --adopt" \
+  brew bundle --file="$BREWFILE" --no-upgrade || bundle_status=$?
 
-# 4. Things Homebrew can't install
+if [[ $bundle_status -ne 0 ]]; then
+  echo
+  echo "!! Some items failed (see the errors above). Fix them and re-run ./setup.sh"
+fi
+
+# 5. Things Homebrew can't install (always printed)
 cat <<'EOF'
 
-==> Done. Install these by hand:
+==> Install these by hand:
   • Amazon Kindle        — Mac App Store
   • Gemini               — the Google Gemini desktop app (no Homebrew cask)
   • NTFS for Mac         — from the vendor's site (license required)
@@ -45,3 +62,5 @@ cat <<'EOF'
 macFUSE and Karabiner-Elements ask you to allow their system extensions in
 System Settings → Privacy & Security the first time you open them.
 EOF
+
+exit "$bundle_status"
