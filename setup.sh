@@ -13,6 +13,14 @@ if [[ "$(uname -s)" != "Darwin" ]]; then
   exit 1
 fi
 
+# 0. Ask for the admin password once, then keep sudo alive until the script ends,
+#    so app installers don't prompt again and again.
+echo "==> Admin password needed once for app installers:"
+sudo -v
+( while true; do sudo -n true; sleep 50; kill -0 "$$" 2>/dev/null || exit; done ) 2>/dev/null &
+SUDO_KEEPALIVE_PID=$!
+trap 'kill "$SUDO_KEEPALIVE_PID" 2>/dev/null || true' EXIT
+
 # 1. Xcode Command Line Tools (needed by Homebrew)
 if ! xcode-select -p >/dev/null 2>&1; then
   echo "==> Installing Xcode Command Line Tools…"
