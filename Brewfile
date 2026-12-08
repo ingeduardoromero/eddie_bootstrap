@@ -90,4 +90,3 @@ cask "vlc"
 cask "airdroid"
 cask "android-file-transfer"
 cask "openmtp"
-cask "macfuse"        # asks you to allow a system extension
