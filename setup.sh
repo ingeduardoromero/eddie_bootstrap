@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # One-time Mac setup: installs Homebrew (if needed) and everything in the Brewfile.
 # Usage: ./setup.sh
-# Safe to re-run: installs only what's missing, adopts apps already in /Applications,
-# never upgrades or uninstalls (except swapping the old PowerShell cask for the formula).
+# Idempotent: checks first and skips everything already installed (CLI tools and apps),
+# installs only what's missing (adopting apps already in /Applications), upgrades
+# outdated apps (casks) from the Brewfile, and never upgrades CLI tools (formulae).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -12,14 +13,6 @@ if [[ "$(uname -s)" != "Darwin" ]]; then
   echo "This script is for macOS only." >&2
   exit 1
 fi
-
-# 0. Ask for the admin password once, then keep sudo alive until the script ends,
-#    so app installers don't prompt again and again.
-echo "==> Admin password needed once for app installers:"
-sudo -v
-( while true; do sudo -n true; sleep 50; kill -0 "$$" 2>/dev/null || exit; done ) 2>/dev/null &
-SUDO_KEEPALIVE_PID=$!
-trap 'kill "$SUDO_KEEPALIVE_PID" 2>/dev/null || true' EXIT
 
 # 1. Xcode Command Line Tools (needed by Homebrew)
 if ! xcode-select -p >/dev/null 2>&1; then
@@ -42,21 +35,47 @@ if brew list --cask powershell >/dev/null 2>&1; then
   brew uninstall --cask powershell
 fi
 
-# 4. Everything in the Brewfile
+# 4. Check first, then install only what's missing
 #    --adopt:      take over apps already in /Applications instead of failing on them
-#    --no-upgrade: install what's missing, never upgrade what's already there
-echo "==> Installing from Brewfile…"
+#    --no-upgrade: an outdated tool counts as installed; never upgrade formulae here
 brew update
 bundle_status=0
-HOMEBREW_CASK_OPTS="${HOMEBREW_CASK_OPTS:-} --adopt" \
-  brew bundle --file="$BREWFILE" --no-upgrade || bundle_status=$?
+echo "==> Checking CLI tools and apps against the Brewfile…"
+if brew bundle check --file="$BREWFILE" --no-upgrade >/dev/null 2>&1; then
+  echo "    Everything is already installed. Skipping install."
+else
+  echo "    Missing:"
+  brew bundle check --file="$BREWFILE" --no-upgrade --verbose 2>/dev/null \
+    | sed -n 's/^→ /      /p' || true
+  echo "==> Installing only what's missing…"
+  HOMEBREW_CASK_OPTS="${HOMEBREW_CASK_OPTS:-} --adopt" \
+    brew bundle install --file="$BREWFILE" --no-upgrade || bundle_status=$?
+fi
+
+# 5. Update apps (casks) from the Brewfile that have a newer version.
+#    Apps that update themselves (Chrome, Claude, Zoom…) are left to their own updaters.
+echo "==> Checking apps for updates…"
+casks=()
+while IFS= read -r c; do [[ -n "$c" ]] && casks+=("$c"); done \
+  < <(brew bundle list --file="$BREWFILE" --cask 2>/dev/null)
+outdated=()
+if (( ${#casks[@]} )); then
+  while IFS= read -r c; do [[ -n "$c" ]] && outdated+=("$c"); done \
+    < <(brew outdated --cask --quiet "${casks[@]}" 2>/dev/null || true)
+fi
+if (( ${#outdated[@]} )); then
+  echo "    Updating: ${outdated[*]}"
+  brew upgrade --cask "${outdated[@]}" || bundle_status=$?
+else
+  echo "    All apps are up to date."
+fi
 
 if [[ $bundle_status -ne 0 ]]; then
   echo
   echo "!! Some items failed (see the errors above). Fix them and re-run ./setup.sh"
 fi
 
-# 5. Things Homebrew can't install — only list the ones not found on this Mac
+# 6. Things Homebrew can't install — only list the ones not found on this Mac
 has_app() {  # true if any of the given names exists in /Applications or ~/Applications
   local name
   for name in "$@"; do
