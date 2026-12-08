@@ -120,14 +120,6 @@ if brew list --cask karabiner-elements >/dev/null 2>&1 \
         | grep -q 'org.pqrs.Karabiner-DriverKit-VirtualHIDDevice.*\[activated enabled\]'; then
   needs_approval+=("Karabiner-Elements — open it and allow its driver in System Settings → General → Login Items & Extensions")
 fi
-# macFUSE's kext counts as approved once it's loaded, or built into the auxiliary kernel collection
-# (where macOS puts approved third-party kexts on Apple silicon).
-aux_kc=/Library/KernelCollections/AuxiliaryKernelExtensions.kc
-if brew list --cask macfuse >/dev/null 2>&1 \
-   && ! kmutil showloaded --list-only 2>/dev/null | grep -q 'io.macfuse' \
-   && ! { [[ -r "$aux_kc" ]] && grep -q 'io.macfuse' "$aux_kc"; }; then
-  needs_approval+=("macFUSE — allow its system extension in System Settings → Privacy & Security, then restart (on Apple silicon, first allow kernel extensions from Recovery → Startup Security Utility)")
-fi
 if (( ${#needs_approval[@]} )); then
   echo
   echo "==> Approve these system extensions:"
