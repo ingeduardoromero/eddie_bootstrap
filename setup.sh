@@ -56,19 +56,38 @@ if [[ $bundle_status -ne 0 ]]; then
   echo "!! Some items failed (see the errors above). Fix them and re-run ./setup.sh"
 fi
 
-# 5. Things Homebrew can't install (always printed)
-cat <<'EOF'
+# 5. Things Homebrew can't install — only list the ones not found on this Mac
+has_app() {  # true if any of the given names exists in /Applications or ~/Applications
+  local name
+  for name in "$@"; do
+    compgen -G "/Applications/$name" >/dev/null && return 0
+    compgen -G "$HOME/Applications/$name" >/dev/null && return 0
+    compgen -G "$HOME/Applications/Chrome Apps.localized/$name" >/dev/null && return 0
+  done
+  return 1
+}
 
-==> Install these by hand:
-  • Amazon Kindle        — Mac App Store
-  • Gemini               — the Google Gemini desktop app (no Homebrew cask)
-  • NTFS for Mac         — from the vendor's site (license required)
-  • Samsung Smart Switch — samsung.com/smart-switch
-  • Adobe Acrobat, After Effects — from the Creative Cloud app
-  • Google Docs / Sheets / Slides — Chrome web apps: open each in Chrome → ⋮ → Cast, save, and share → Install page as app
+manual=()
+has_app "Amazon Kindle.app" "Kindle.app" || manual+=("Amazon Kindle — Mac App Store")
+has_app "Gemini.app"                      || manual+=("Gemini — the Google Gemini desktop app (no Homebrew cask)")
+has_app "NTFS for Mac.app"                || manual+=("NTFS for Mac — from the vendor's site (license required)")
+has_app "Smart Switch" "Smart Switch.app" || manual+=("Samsung Smart Switch — samsung.com/smart-switch")
+has_app "Adobe Acrobat*"                  || manual+=("Adobe Acrobat — from the Creative Cloud app")
+has_app "Adobe After Effects*"            || manual+=("Adobe After Effects — from the Creative Cloud app")
+has_app "Google Docs.app"                 || manual+=("Google Docs — Chrome web app: open it in Chrome → ⋮ → Cast, save, and share → Install page as app")
+has_app "Google Sheets.app"               || manual+=("Google Sheets — Chrome web app (same steps as Docs)")
+has_app "Google Slides.app"               || manual+=("Google Slides — Chrome web app (same steps as Docs)")
 
-macFUSE and Karabiner-Elements ask you to allow their system extensions in
-System Settings → Privacy & Security the first time you open them.
-EOF
+echo
+if (( ${#manual[@]} )); then
+  echo "==> Install these by hand:"
+  printf '  • %s\n' "${manual[@]}"
+else
+  echo "==> Nothing left to install by hand."
+fi
+
+echo
+echo "macFUSE and Karabiner-Elements ask you to allow their system extensions in"
+echo "System Settings → Privacy & Security the first time you open them."
 
 exit "$bundle_status"
