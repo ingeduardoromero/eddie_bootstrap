@@ -5,156 +5,96 @@ if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
-# If you come from bash you might have to change your $PATH.
-# export PATH=$HOME/bin:/usr/local/bin:$PATH
+# Basic history behavior
+export HISTFILE="${HOME}/.zsh_history"
+export HISTSIZE=10000
+export SAVEHIST=10000
+setopt append_history share_history hist_ignore_all_dups inc_append_history extended_history
 
-# Path to your oh-my-zsh installation.
-export ZSH="$HOME/.oh-my-zsh"
-# Fallback JDK outside projects; inside a project, mise sets JAVA_HOME from mise.toml
-export JAVA_HOME=$(/usr/libexec/java_home 2>/dev/null)
+# Prompt and completion tuning
+setopt auto_cd autopushd
+autoload -Uz compinit
+if [[ -n ${ZSH_COMPDUMP:-} ]]; then
+  compinit -C
+else
+  compinit
+fi
 
+# Ensure Homebrew binaries come first when present
+if [[ -d /opt/homebrew/bin ]]; then
+  export PATH="/opt/homebrew/bin:${PATH}"
+fi
 
-export GITHUB_ACTOR="ingeduardoromero"
-export GITHUB_USERNAME="ingeduardoromero"
+# Load zinit if available and fall back gracefully when git is missing
+export ZINIT_HOME="${HOME}/.local/share/zinit"
+if [[ -r "${ZINIT_HOME}/zinit.git/zinit.zsh" ]]; then
+  source "${ZINIT_HOME}/zinit.git/zinit.zsh"
 
-# Secrets (e.g. GITHUB_TOKEN) live outside the repo in ~/.zsh_secrets (chmod 600).
-[[ -f "$HOME/.zsh_secrets" ]] && source "$HOME/.zsh_secrets"
+  if command -v git >/dev/null 2>&1; then
+    zinit light-mode for \
+      zdharma-continuum/fast-syntax-highlighting \
+      zsh-users/zsh-autosuggestions \
+      zsh-users/zsh-history-substring-search
 
+    zinit ice depth=1
+    zinit light romkatv/powerlevel10k
+  else
+    if [[ -r "${HOME}/.local/share/powerlevel10k/powerlevel10k.zsh-theme" ]]; then
+      source "${HOME}/.local/share/powerlevel10k/powerlevel10k.zsh-theme"
+    fi
+    print -P "%F{yellow}[zsh setup]%f git not detected; skipped zinit plugin installs."
+  fi
+else
+  if [[ -r "${HOME}/.local/share/powerlevel10k/powerlevel10k.zsh-theme" ]]; then
+    source "${HOME}/.local/share/powerlevel10k/powerlevel10k.zsh-theme"
+  fi
+  print -P "%F{yellow}[zsh setup]%f zinit not found at ${ZINIT_HOME}/zinit.git."
+fi
 
-
-# Set name of the theme to load --- if set to "random", it will
-# load a random theme each time oh-my-zsh is loaded, in which case,
-# to know which specific one was loaded, run: echo $RANDOM_THEME
-# See https://github.com/ohmyzsh/ohmyzsh/wiki/Themes
-#ZSH_THEME="agnoster"
-#ZSH_THEME="powerlevel9k/powerlevel9k"
-ZSH_THEME="powerlevel10k/powerlevel10k"
-#ZSH_THEME="robbyrussell"
-#ZSH_THEME="Ducula/ducula"
-
-# Set list of themes to pick from when loading at random
-# Setting this variable when ZSH_THEME=random will cause zsh to load
-# a theme from this variable instead of looking in $ZSH/themes/
-# If set to an empty array, this variable will have no effect.
-# ZSH_THEME_RANDOM_CANDIDATES=( "robbyrussell" "agnoster" )
-
-# Uncomment the following line to use case-sensitive completion.
-# CASE_SENSITIVE="true"
-
-# Uncomment the following line to use hyphen-insensitive completion.
-# Case-sensitive completion must be off. _ and - will be interchangeable.
-# HYPHEN_INSENSITIVE="true"
-
-# Uncomment the following line to disable bi-weekly auto-update checks.
-# DISABLE_AUTO_UPDATE="true"
-
-# Uncomment the following line to automatically update without prompting.
-# DISABLE_UPDATE_PROMPT="true"
-
-# Uncomment the following line to change how often to auto-update (in days).
-# export UPDATE_ZSH_DAYS=13
-
-# Uncomment the following line if pasting URLs and other text is messed up.
-# DISABLE_MAGIC_FUNCTIONS="true"
-
-# Uncomment the following line to disable colors in ls.
-# DISABLE_LS_COLORS="true"
-
-# Uncomment the following line to disable auto-setting terminal title.
-# DISABLE_AUTO_TITLE="true"
-
-# Uncomment the following line to enable command auto-correction.
-# ENABLE_CORRECTION="true"
-
-# Uncomment the following line to display red dots whilst waiting for completion.
-# COMPLETION_WAITING_DOTS="true"
-
-# Uncomment the following line if you want to disable marking untracked files
-# under VCS as dirty. This makes repository status check for large repositories
-# much, much faster.
-# DISABLE_UNTRACKED_FILES_DIRTY="true"
-
-# Uncomment the following line if you want to change the command execution time
-# stamp shown in the history command output.
-# You can set one of the optional three formats:
-# "mm/dd/yyyy"|"dd.mm.yyyy"|"yyyy-mm-dd"
-# or set a custom format using the strftime function format specifications,
-# see 'man strftime' for details.
-# HIST_STAMPS="mm/dd/yyyy"
-
-# Would you like to use another custom folder than $ZSH/custom?
-# ZSH_CUSTOM=/path/to/new-custom-folder
-
-# Which plugins would you like to load?
-# Standard plugins can be found in $ZSH/plugins/
-# Custom plugins may be added to $ZSH_CUSTOM/plugins/
-# Example format: plugins=(rails git textmate ruby lighthouse)
-# Add wisely, as too many plugins slow down shell startup.
-plugins=(git)
-
-
-source $ZSH/oh-my-zsh.sh
-
-# User configuration
-
-# export MANPATH="/usr/local/man:$MANPATH"
-
-# You may need to manually set your language environment
-# export LANG=en_US.UTF-8
-
-# Preferred editor for local and remote sessions
-# if [[ -n $SSH_CONNECTION ]]; then
-#   export EDITOR='vim'
-# else
-#   export EDITOR='mvim'
-# fi
-
-# Compilation flags
-# export ARCHFLAGS="-arch x86_64"
-typeset -g POWERLEVEL9K_INSTANT_PROMPT=on
-typeset -g POWERLEVEL9K_INSTANT_PROMPT=quiet
-# Set personal aliases, overriding those provided by oh-my-zsh libs,
-# plugins, and themes. Aliases can be placed here, though oh-my-zsh
-# users are encouraged to define aliases within the ZSH_CUSTOM folder.
-# For a full list of active aliases, run `alias`.
-#
-# Example aliases
-alias zs="source ~/.zshrc"
-alias zshconfig="code ~/.zshrc"
-alias gpo="git pull origin"
-alias gpm="git pull master"
-#alias gps="git push --set-upstream origin `git rev-parse --abbrev-ref HEAD`"
-#alias gsr="git reset --soft HEAD~N"
-#alias gpf="git push -f origin `git rev-parse --abbrev-ref HEAD`"
-alias bej="cd bitso-exchange-java/"
-alias bex="cd bitsoex/"
-alias ds='docker stop $(docker ps -a -q)'
-alias k="kubectl"
-#BITSO-EKS
-#alias bitso_eks='kubectl config use-context arn:aws:eks:us-east-2:143913848869:cluster/bitso-dev'
-#BITSO-EKS-STAGE
-#alias bitso_stage='kubectl config use-context arn:aws:eks:us-east-2:722970091251:cluster/bitso-stage'
-#alias logsaum2="kubectl logs --since 5m -n dev `kubectl get pods -n dev --template '{{range .items}}{{.metadata.name}}{{"\n"}}{{end}}' | grep aum-reconciliation` -c aum-reconciliation"
-#alias logsaum="kubectl logs --since=5m -f -n dev `kubectl get pod -n dev | awk '{print $1}' | fgrep 'aum'` aum-reconciliation"
-#alias okta="okta-aws bitso-dev"
-# alias ohmyzsh="mate ~/.oh-my-zsh"
-alias bitsodev='kubectl config use-context arn:aws:eks:us-east-2:143913848869:cluster/bitso-dev'
-alias bitsostage='kubectl config use-context arn:aws:eks:us-east-2:722970091251:cluster/bitso-stage'
-alias grs="git reset --soft HEAD~"
+# Use powerlevel10k config when available
+[[ -r "${HOME}/.p10k.zsh" ]] && source "${HOME}/.p10k.zsh"
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
+eval "$(/opt/homebrew/bin/brew shellenv)"
 
-# Add Visual Studio Code (code)
-export PATH="$PATH:/Applications/Visual Studio Code.app/Contents/Resources/app/bin"
+# Added by Antigravity
+export PATH="/Users/eddieromero/.antigravity/antigravity/bin:$PATH"
+export PATH=$PATH:~/Library/Android/sdk/platform-tools/
+export PATH="$HOME/.local/bin:$PATH"
 
-#OktaAWSCLI
-if [[ -f "$HOME/.okta/bash_functions" ]]; then
-    . "$HOME/.okta/bash_functions"
-fi
+# bun completions
+[ -s "/Users/eddieromero/.bun/_bun" ] && source "/Users/eddieromero/.bun/_bun"
+
+# bun
+export BUN_INSTALL="$HOME/.bun"
+export PATH="$BUN_INSTALL/bin:$PATH"
+
+# Added by Antigravity IDE
+export PATH="/Users/eddieromero/.antigravity-ide/antigravity-ide/bin:$PATH"
+
+# tmux: `ta` attaches/creates a session named after the current dir; `ta name` for a specific one
+ta() {
+  local name="${1:-$(basename "$PWD" | tr '.:' '__')}"
+  if [ -n "$TMUX" ]; then
+    tmux has-session -t "=$name" 2>/dev/null || tmux new-session -ds "$name" -c "$PWD"
+    tmux switch-client -t "=$name"
+  else
+    tmux new-session -As "$name" -c "$PWD"
+  fi
+}
+
+# Secrets (e.g. GITHUB_TOKEN) live outside the repo in ~/.zsh_secrets (chmod 600)
+[[ -f "$HOME/.zsh_secrets" ]] && source "$HOME/.zsh_secrets"
+
+# Okta AWS CLI
+[[ -f "$HOME/.okta/bash_functions" ]] && . "$HOME/.okta/bash_functions"
 if [[ -d "$HOME/.okta/bin" && ":$PATH:" != *":$HOME/.okta/bin:"* ]]; then
-    PATH="$HOME/.okta/bin:$PATH"
+  PATH="$HOME/.okta/bin:$PATH"
 fi
+
+# kubectl completion
+command -v kubectl >/dev/null 2>&1 && source <(kubectl completion zsh)
 
 # Runtime versions (Java, Node, Go, Python…) per project — replaces nvm, asdf and SDKMAN
 command -v mise >/dev/null 2>&1 && eval "$(mise activate zsh)"
@@ -162,5 +102,55 @@ command -v mise >/dev/null 2>&1 && eval "$(mise activate zsh)"
 # Per-project env vars and secrets from .envrc (run `direnv allow` once per project)
 command -v direnv >/dev/null 2>&1 && eval "$(direnv hook zsh)"
 
+# --- Navigation tools (fzf, zoxide, bat) ---
+# fzf: Ctrl+R fuzzy history, Ctrl+T fuzzy file picker, Alt+C fuzzy cd
+command -v fzf >/dev/null && source <(fzf --zsh)
+export FZF_DEFAULT_OPTS="--height 40% --layout=reverse --border"
+export FZF_CTRL_T_OPTS="--preview 'bat --color=always --style=numbers --line-range=:200 {}'"
+export BAT_THEME="Dracula"
+# zoxide: `z partial-name` jumps to frequent dirs, `zi` picks interactively (keep last)
+command -v zoxide >/dev/null && eval "$(zoxide init zsh)"
 
-command -v kubectl >/dev/null 2>&1 && source <(kubectl completion zsh)
+# --- wt: git worktree helper for parallel agents ---
+#   wt <name>      create (or reuse) worktree ../<repo>-<name> on branch <name>, cd in, start claude
+#   wt -n <name>   same, but don't start claude
+#   wt             fuzzy-pick an existing worktree and cd into it
+#   wt ls          list worktrees
+#   wt rm <name>   remove that worktree (branch is kept)
+wt() {
+  local root
+  root=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || { echo "wt: not in a git repo" >&2; return 1; }
+  root=${root%/.git}
+  local repo=${root:t}
+
+  case "$1" in
+    ls) git worktree list; return ;;
+    rm)
+      [[ -z "$2" ]] && { echo "usage: wt rm <name>" >&2; return 1; }
+      local target="${root:h}/${repo}-${2//\//-}"
+      [[ "$PWD" == "$target"* ]] && cd "$root"
+      git worktree remove "$target" && echo "removed $target (branch '$2' kept; delete with: git branch -d $2)"
+      return ;;
+    "")
+      local pick
+      pick=$(git worktree list | fzf --prompt="worktree> " | awk '{print $1}') || return
+      [[ -n "$pick" ]] && cd "$pick"
+      return ;;
+  esac
+
+  local launch=1
+  [[ "$1" == "-n" ]] && { launch=0; shift; }
+  local name="$1"
+  [[ -z "$name" ]] && { echo "usage: wt [-n] <name>" >&2; return 1; }
+  local dir="${root:h}/${repo}-${name//\//-}"
+
+  if [[ ! -d "$dir" ]]; then
+    if git show-ref --verify --quiet "refs/heads/$name"; then
+      git worktree add "$dir" "$name" || return
+    else
+      git worktree add -b "$name" "$dir" || return
+    fi
+  fi
+  cd "$dir" || return
+  if (( launch )); then claude; fi
+}
