@@ -10,6 +10,6 @@ chmod +x setup.sh && ./setup.sh
 ```
 
 - `Brewfile` lists every app and CLI tool (Homebrew formulae and casks). Dependencies are left out because Homebrew installs them on its own.
-- `setup.sh` installs the Xcode Command Line Tools and Homebrew if they're missing, runs `brew bundle`, and then prints the few apps that need a manual install.
+- `setup.sh` installs the Xcode Command Line Tools and Homebrew if they're missing, then runs `brew bundle`. It installs only what's missing, takes over apps already in /Applications (`--adopt`) and never upgrades anything (`--no-upgrade`). At the end it prints the few apps that need a manual install.
 
 To refresh the Brewfile from the current machine later: `brew bundle dump --file=Brewfile --force`
